@@ -1,0 +1,50 @@
+const yearElements = document.querySelectorAll('.current-year');
+yearElements.forEach((element) => {
+  element.textContent = new Date().getFullYear();
+});
+
+const menuToggle = document.querySelector('.menu-toggle');
+const siteNav = document.querySelector('.site-nav');
+menuToggle?.addEventListener('click', () => {
+  const isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
+  menuToggle.setAttribute('aria-expanded', String(!isOpen));
+  siteNav.classList.toggle('is-open', !isOpen);
+});
+
+siteNav?.querySelectorAll('a').forEach((link) => {
+  link.addEventListener('click', () => {
+    menuToggle?.setAttribute('aria-expanded', 'false');
+    siteNav.classList.remove('is-open');
+  });
+});
+
+const filterButtons = document.querySelectorAll('.filter-button');
+const folioCards = document.querySelectorAll('.folio-card');
+filterButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    const filter = button.dataset.filter;
+    filterButtons.forEach((item) => item.classList.toggle('is-active', item === button));
+    folioCards.forEach((card) => {
+      const categories = card.dataset.category.split(' ');
+      const shouldShow = filter === 'all' || categories.includes(filter);
+      card.classList.toggle('is-hidden', !shouldShow);
+    });
+  });
+});
+
+const contactForm = document.querySelector('#contact-form');
+const formStatus = document.querySelector('#form-status');
+contactForm?.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const formData = new FormData(contactForm);
+  const name = String(formData.get('name') || '').trim();
+  const email = String(formData.get('email') || '').trim();
+  const projectType = String(formData.get('project-type') || '').trim();
+  const message = String(formData.get('message') || '').trim();
+  const subject = encodeURIComponent(`Project enquiry from ${name}`);
+  const body = encodeURIComponent(`Hi pinkfiremage,\n\nProject type: ${projectType}\n\n${message}\n\nYou can reach me at ${email}.`);
+  window.location.href = `mailto:pinkfiremage@protonmail.com?subject=${subject}&body=${body}`;
+  if (formStatus) {
+    formStatus.textContent = 'Opening your email client…';
+  }
+});
