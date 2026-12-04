@@ -49,7 +49,8 @@ h2 { font-size: clamp(4rem, 10vw, 9.5rem); letter-spacing: -.1em; line-height: .
 .filter-button { background: none; border: 1px solid var(--line); color: #777; font-family: var(--sans); font-size: .9rem; font-weight: 500; letter-spacing: 0; padding: .55rem 1rem; text-align: left; transition: background .2s ease, color .2s ease, border-color .2s ease; white-space: nowrap; }
 .filter-button:hover { background: var(--pink); border-color: var(--pink); color: var(--ink); }
 .filter-button.is-active, .filter-button.is-active:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.folio-grid { display: grid; gap: 4.5rem 1.5rem; grid-template-columns: repeat(2, 1fr); }
+.folio-grid { border: 1px solid var(--line); display: grid; gap: 4.5rem 1.5rem; grid-template-columns: repeat(2, 1fr); max-height: min(72vh, 900px); overflow-y: auto; padding: 1.25rem 1.25rem 2rem; scrollbar-gutter: stable; }
+.folio-grid:focus-visible { outline: 2px solid var(--pink); outline-offset: 4px; }
 .folio-card { transition: opacity .25s, transform .25s; }.folio-card.is-hidden { display: none; }
 .card-art { clip-path: polygon(0 10%, 8% 0, 100% 0, 100% 89%, 92% 100%, 0 100%); height: min(52vw, 570px); overflow: hidden; position: relative; }
 .card-art--image { background: var(--ink); }.card-art--image img { display: block; height: 100%; object-fit: contain; width: 100%; }
