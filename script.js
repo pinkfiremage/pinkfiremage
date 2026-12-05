@@ -8,14 +8,28 @@ const siteNav = document.querySelector('.site-nav');
 menuToggle?.addEventListener('click', () => {
   const isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
   menuToggle.setAttribute('aria-expanded', String(!isOpen));
+  menuToggle.setAttribute('aria-label', isOpen ? 'Open navigation menu' : 'Close navigation menu');
+  menuToggle.classList.toggle('is-open', !isOpen);
   siteNav.classList.toggle('is-open', !isOpen);
 });
 
 siteNav?.querySelectorAll('a').forEach((link) => {
   link.addEventListener('click', () => {
     menuToggle?.setAttribute('aria-expanded', 'false');
+    menuToggle?.setAttribute('aria-label', 'Open navigation menu');
+    menuToggle?.classList.remove('is-open');
     siteNav.classList.remove('is-open');
   });
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && menuToggle?.getAttribute('aria-expanded') === 'true') {
+    menuToggle.setAttribute('aria-expanded', 'false');
+    menuToggle.setAttribute('aria-label', 'Open navigation menu');
+    menuToggle.classList.remove('is-open');
+    siteNav?.classList.remove('is-open');
+    menuToggle.focus();
+  }
 });
 
 const filterButtons = document.querySelectorAll('.filter-button');
