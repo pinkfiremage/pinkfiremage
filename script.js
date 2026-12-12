@@ -1,8 +1,3 @@
-const yearElements = document.querySelectorAll('.current-year');
-yearElements.forEach((element) => {
-  element.textContent = new Date().getFullYear();
-});
-
 const revealElements = document.querySelectorAll('.reveal-on-scroll');
 if ('IntersectionObserver' in window) {
   const revealObserver = new IntersectionObserver((entries, observer) => {
