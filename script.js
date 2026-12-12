@@ -84,7 +84,7 @@ if (folioGrid) {
   let suppressClick = false;
 
   folioGrid.addEventListener('pointerdown', (event) => {
-    if (event.pointerType === 'mouse' && event.button !== 0) {
+    if (event.pointerType !== 'mouse' || event.button !== 0) {
       return;
     }
     isDragging = true;
@@ -147,27 +147,68 @@ const moveFolio = (direction) => {
   }
 };
 if (folioPrevious && folioNext) {
-  folioPrevious.addEventListener('click', () => moveFolio(-1));
-  folioNext.addEventListener('click', () => moveFolio(1));
-
   let hoverMoveTimer = null;
-  const startHoverMove = (direction) => {
-    if (hoverMoveTimer) {
-      clearInterval(hoverMoveTimer);
-    }
-    moveFolio(direction);
-    hoverMoveTimer = setInterval(() => moveFolio(direction), 1100);
-  };
-  const stopHoverMove = () => {
+  let autoMoveDirection = 0;
+  let lastControlPointerType = 'mouse';
+
+  const stopAutoMove = () => {
     if (hoverMoveTimer) {
       clearInterval(hoverMoveTimer);
       hoverMoveTimer = null;
     }
+    autoMoveDirection = 0;
+    folioPrevious.classList.remove('is-auto-moving');
+    folioNext.classList.remove('is-auto-moving');
+    folioPrevious.setAttribute('aria-pressed', 'false');
+    folioNext.setAttribute('aria-pressed', 'false');
   };
-  folioPrevious.addEventListener('mouseenter', () => startHoverMove(-1));
-  folioNext.addEventListener('mouseenter', () => startHoverMove(1));
-  folioPrevious.addEventListener('mouseleave', stopHoverMove);
-  folioNext.addEventListener('mouseleave', stopHoverMove);
+
+  const startHoverMove = (direction) => {
+    stopAutoMove();
+    autoMoveDirection = direction;
+    moveFolio(direction);
+    hoverMoveTimer = setInterval(() => moveFolio(direction), 1100);
+    const activeControl = direction < 0 ? folioPrevious : folioNext;
+    activeControl.classList.add('is-auto-moving');
+    activeControl.setAttribute('aria-pressed', 'true');
+  };
+
+  const handleControlClick = (direction) => {
+    if (lastControlPointerType === 'touch' || lastControlPointerType === 'pen') {
+      if (autoMoveDirection === direction) {
+        stopAutoMove();
+        return;
+      }
+      startHoverMove(direction);
+      return;
+    }
+    moveFolio(direction);
+  };
+
+  [folioPrevious, folioNext].forEach((control) => {
+    const direction = control === folioPrevious ? -1 : 1;
+    control.setAttribute('aria-pressed', 'false');
+    control.addEventListener('pointerdown', (event) => {
+      lastControlPointerType = event.pointerType;
+    });
+    control.addEventListener('click', (event) => {
+      if (event.detail === 0) {
+        lastControlPointerType = 'mouse';
+      }
+      handleControlClick(direction);
+      lastControlPointerType = 'mouse';
+    });
+    control.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') {
+        startHoverMove(direction);
+      }
+    });
+    control.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse') {
+        stopAutoMove();
+      }
+    });
+  });
 }
 
 filterButtons.forEach((button) => {
