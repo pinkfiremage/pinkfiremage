@@ -78,7 +78,9 @@
         <button class="filter-button" type="button" data-filter="illustration">Illustration</button>
         <button class="filter-button" type="button" data-filter="character-design">Character Design</button>
       </div>
-      <div class="folio-grid" tabindex="0" aria-label="Scrollable portfolio gallery">
+      <div class="folio-carousel">
+        <button class="folio-control folio-control--previous" type="button" aria-label="Previous artwork"><span aria-hidden="true">←</span></button>
+        <div class="folio-grid" tabindex="0" aria-label="Scrollable portfolio gallery">
         <article class="folio-card folio-card--priority" data-category="illustration">
           <div class="card-art card-art--image"><img src="images/folio/illustration/2026_kamio_misuzu.webp" alt="Tribute art for Jun Maeda"></div>
           <div class="card-meta"><h3>Tribute art for Jun Maeda</h3><p>Illustration · 2026</p></div>
@@ -215,8 +217,21 @@
           <div class="card-art card-art--image"><img src="images/folio/3d/2026_lowpoly_artfight_hiroto.gif" alt="Low-poly 3D character created for Hiroto"></div>
           <div class="card-meta"><h3>Hiroto - Stylized Low-Poly 3D Chibi</h3><p>3D · Art Fight 2026</p></div>
         </article>
+        </div>
+        <button class="folio-control folio-control--next" type="button" aria-label="Next artwork"><span aria-hidden="true">→</span></button>
       </div>
     </section>
+
+    <dialog class="folio-modal" aria-labelledby="folio-modal-title">
+      <button class="folio-modal__close" type="button" aria-label="Close artwork preview">×</button>
+      <div class="folio-modal__content">
+        <img class="folio-modal__image" alt="">
+        <div class="folio-modal__details">
+          <h2 id="folio-modal-title"></h2>
+          <p></p>
+        </div>
+      </div>
+    </dialog>
 
     <section class="section resources" id="resources" aria-labelledby="resources-title">
       <div class="section-heading">

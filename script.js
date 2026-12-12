@@ -48,15 +48,147 @@ document.addEventListener('keydown', (event) => {
 
 const filterButtons = document.querySelectorAll('.filter-button');
 const folioCards = document.querySelectorAll('.folio-card');
+const folioGrid = document.querySelector('.folio-grid');
+const folioPrevious = document.querySelector('.folio-control--previous');
+const folioNext = document.querySelector('.folio-control--next');
+const folioModal = document.querySelector('.folio-modal');
+const folioModalImage = folioModal ? folioModal.querySelector('.folio-modal__image') : null;
+const folioModalTitle = folioModal ? folioModal.querySelector('#folio-modal-title') : null;
+const folioModalDescription = folioModal ? folioModal.querySelector('.folio-modal__details p') : null;
+const folioModalClose = folioModal ? folioModal.querySelector('.folio-modal__close') : null;
+
+const openFolioModal = (card) => {
+  const image = card.querySelector('img');
+  const title = card.querySelector('h3');
+  const description = card.querySelector('.card-meta p');
+  if (!image || !title || !description || !folioModal || !folioModalImage || !folioModalTitle || !folioModalDescription) {
+    return;
+  }
+  folioModalImage.src = image.currentSrc || image.src;
+  folioModalImage.alt = image.alt;
+  folioModalTitle.textContent = title.textContent;
+  folioModalDescription.textContent = description.textContent;
+  folioModal.showModal();
+};
+
+if (folioGrid) {
+  folioCards.forEach((card) => {
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', `Open preview: ${card.querySelector('h3').textContent}`);
+  });
+
+  let dragStartX = 0;
+  let dragStartScrollLeft = 0;
+  let isDragging = false;
+  let suppressClick = false;
+
+  folioGrid.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
+    isDragging = true;
+    dragStartX = event.clientX;
+    dragStartScrollLeft = folioGrid.scrollLeft;
+    folioGrid.setPointerCapture(event.pointerId);
+    folioGrid.classList.add('is-dragging');
+  });
+
+  folioGrid.addEventListener('pointermove', (event) => {
+    if (!isDragging) {
+      return;
+    }
+    const distance = event.clientX - dragStartX;
+    if (Math.abs(distance) > 8) {
+      suppressClick = true;
+    }
+    folioGrid.scrollLeft = dragStartScrollLeft - distance;
+  });
+
+  const stopDragging = (event) => {
+    if (!isDragging) {
+      return;
+    }
+    isDragging = false;
+    folioGrid.classList.remove('is-dragging');
+    if (folioGrid.hasPointerCapture(event.pointerId)) {
+      folioGrid.releasePointerCapture(event.pointerId);
+    }
+  };
+  folioGrid.addEventListener('pointerup', stopDragging);
+  folioGrid.addEventListener('pointercancel', stopDragging);
+
+  folioGrid.addEventListener('click', (event) => {
+    const card = event.target.closest('.folio-card');
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
+    if (card && !card.classList.contains('is-hidden')) {
+      openFolioModal(card);
+    }
+  });
+
+  folioGrid.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      return;
+    }
+    const card = event.target.closest('.folio-card');
+    if (card && !card.classList.contains('is-hidden')) {
+      event.preventDefault();
+      openFolioModal(card);
+    }
+  });
+}
+
+const moveFolio = (direction) => {
+  if (folioGrid) {
+    folioGrid.scrollBy({ left: direction * folioGrid.clientWidth, behavior: 'smooth' });
+  }
+};
+if (folioPrevious && folioNext) {
+  folioPrevious.addEventListener('click', () => moveFolio(-1));
+  folioNext.addEventListener('click', () => moveFolio(1));
+
+  let hoverMoveTimer = null;
+  const startHoverMove = (direction) => {
+    if (hoverMoveTimer) {
+      clearInterval(hoverMoveTimer);
+    }
+    moveFolio(direction);
+    hoverMoveTimer = setInterval(() => moveFolio(direction), 1100);
+  };
+  const stopHoverMove = () => {
+    if (hoverMoveTimer) {
+      clearInterval(hoverMoveTimer);
+      hoverMoveTimer = null;
+    }
+  };
+  folioPrevious.addEventListener('mouseenter', () => startHoverMove(-1));
+  folioNext.addEventListener('mouseenter', () => startHoverMove(1));
+  folioPrevious.addEventListener('mouseleave', stopHoverMove);
+  folioNext.addEventListener('mouseleave', stopHoverMove);
+}
+
 filterButtons.forEach((button) => {
   button.addEventListener('click', () => {
     const filter = button.dataset.filter;
     filterButtons.forEach((item) => item.classList.toggle('is-active', item === button));
-    folioCards.forEach((card) => {
+    folioGrid.scrollLeft = 0;
+    folioGrid.querySelectorAll('.folio-card').forEach((card) => {
       const categories = card.dataset.category.split(' ');
       const shouldShow = filter === 'all' || categories.includes(filter);
       card.classList.toggle('is-hidden', !shouldShow);
     });
+
+    if (folioModal && folioModalClose) {
+      folioModalClose.addEventListener('click', () => folioModal.close());
+      folioModal.addEventListener('click', (event) => {
+        if (event.target === folioModal) {
+          folioModal.close();
+        }
+      });
+    }
   });
 });
 
