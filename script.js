@@ -1,20 +1,6 @@
-const revealElements = document.querySelectorAll('.reveal-on-scroll');
-if ('IntersectionObserver' in window) {
-  const revealObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('is-visible');
-        observer.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.2 });
-  revealElements.forEach((element) => revealObserver.observe(element));
-} else {
-  revealElements.forEach((element) => element.classList.add('is-visible'));
-}
-
 const menuToggle = document.querySelector('.menu-toggle');
 const siteNav = document.querySelector('.site-nav');
+
 const closeMobileNav = () => {
   if (!menuToggle || !siteNav) return;
   menuToggle.setAttribute('aria-expanded', 'false');
@@ -35,10 +21,17 @@ if (menuToggle && siteNav) {
     menuToggle.classList.add('is-open');
     siteNav.classList.add('is-open');
   });
-  siteNav.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMobileNav));
+
+  siteNav.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', closeMobileNav);
+  });
+
   document.addEventListener('pointerdown', (event) => {
-    if (menuToggle.getAttribute('aria-expanded') === 'true'
-      && !siteNav.contains(event.target) && !menuToggle.contains(event.target)) {
+    if (
+      menuToggle.getAttribute('aria-expanded') === 'true'
+      && !siteNav.contains(event.target)
+      && !menuToggle.contains(event.target)
+    ) {
       closeMobileNav();
     }
   });
@@ -52,11 +45,13 @@ document.addEventListener('keydown', (event) => {
 });
 
 const filterButtons = document.querySelectorAll('.filter-button');
-const folioCards = [...document.querySelectorAll('.folio-card')];
 const folioGrid = document.querySelector('.folio-grid');
+const folioComingSoon = folioGrid?.querySelector('.folio-coming-soon');
+const folioCards = [...document.querySelectorAll('.folio-card')];
 const folioPrevious = document.querySelector('.folio-control--previous');
 const folioNext = document.querySelector('.folio-control--next');
 const folioProgress = document.querySelector('.folio-progress');
+const folioProgressCurrent = folioProgress?.querySelector('span');
 const folioProgressTotal = folioProgress?.querySelector('.folio-progress__total');
 const folioModal = document.querySelector('.folio-modal');
 const folioModalImage = folioModal?.querySelector('.folio-modal__image');
@@ -66,48 +61,66 @@ const folioModalClose = folioModal?.querySelector('.folio-modal__close');
 const folioModalPrevious = folioModal?.querySelector('.folio-modal__previous');
 const folioModalNext = folioModal?.querySelector('.folio-modal__next');
 
-const getVisibleFolioCards = () => [...folioGrid.querySelectorAll('.folio-card:not(.is-hidden)')]
-  .sort((a, b) => a.offsetLeft - b.offsetLeft);
+const getRelativeLeft = (element) => (
+  folioGrid ? element.offsetLeft - folioGrid.offsetLeft : element.offsetLeft
+);
+
+const getVisibleFolioCards = () => {
+  if (!folioGrid) return [];
+  return [...folioGrid.querySelectorAll('.folio-card:not(.is-hidden)')]
+    .sort((a, b) => getRelativeLeft(a) - getRelativeLeft(b));
+};
+
+const getVisibleTrackItems = () => {
+  if (!folioGrid) return [];
+  return [...folioGrid.children]
+    .filter((item) => !item.classList.contains('is-hidden'))
+    .sort((a, b) => getRelativeLeft(a) - getRelativeLeft(b));
+};
 
 const updateFolioControls = () => {
   if (!folioGrid || !folioPrevious || !folioNext) return;
   const maxScroll = Math.max(0, folioGrid.scrollWidth - folioGrid.clientWidth);
   folioPrevious.disabled = folioGrid.scrollLeft <= 2;
   folioNext.disabled = folioGrid.scrollLeft >= maxScroll - 2;
+
   const cards = getVisibleFolioCards();
-  const currentIndex = cards.reduce((index, card, cardIndex) => (
-    card.offsetLeft <= folioGrid.scrollLeft + 1 ? cardIndex : index
-  ), 0);
-  if (folioProgress) folioProgress.firstElementChild.textContent = String(currentIndex + 1);
-  if (folioProgressTotal) folioProgressTotal.textContent = String(cards.length);
+  if (folioProgressCurrent && folioProgressTotal) {
+    if (!cards.length) {
+      folioProgressCurrent.textContent = '0';
+      folioProgressTotal.textContent = '0';
+      return;
+    }
+    const currentIndex = cards.reduce((index, card, cardIndex) => (
+      getRelativeLeft(card) <= folioGrid.scrollLeft + 16 ? cardIndex : index
+    ), 0);
+    folioProgressCurrent.textContent = String(currentIndex + 1);
+    folioProgressTotal.textContent = String(cards.length);
+  }
 };
 
 const moveFolio = (direction) => {
-  if (!folioGrid) {
-    return;
-  }
-  const cards = getVisibleFolioCards();
-  if (!cards.length) {
-    return;
-  }
+  if (!folioGrid) return;
+  const items = getVisibleTrackItems();
+  if (!items.length) return;
 
   const viewportCenter = folioGrid.scrollLeft + folioGrid.clientWidth / 2;
   let currentIndex = 0;
   let closestDistance = Infinity;
 
-  cards.forEach((card, index) => {
-    const cardCenter = card.offsetLeft + card.offsetWidth / 2;
-    const distance = Math.abs(cardCenter - viewportCenter);
+  items.forEach((item, index) => {
+    const itemCenter = getRelativeLeft(item) + item.offsetWidth / 2;
+    const distance = Math.abs(itemCenter - viewportCenter);
     if (distance < closestDistance) {
       closestDistance = distance;
       currentIndex = index;
     }
   });
 
-  const targetIndex = Math.max(0, Math.min(cards.length - 1, currentIndex + direction));
-  const targetCard = cards[targetIndex];
+  const targetIndex = Math.max(0, Math.min(items.length - 1, currentIndex + direction));
+  const targetItem = items[targetIndex];
   const maxScroll = Math.max(0, folioGrid.scrollWidth - folioGrid.clientWidth);
-  const rawLeft = targetCard.offsetLeft - (folioGrid.clientWidth - targetCard.offsetWidth) / 2;
+  const rawLeft = getRelativeLeft(targetItem) - (folioGrid.clientWidth - targetItem.offsetWidth) / 2;
   const targetLeft = Math.max(0, Math.min(maxScroll, rawLeft));
 
   folioGrid.scrollTo({ left: targetLeft, behavior: 'smooth' });
@@ -119,58 +132,6 @@ if (folioPrevious && folioNext && folioGrid) {
   folioGrid.addEventListener('scroll', updateFolioControls, { passive: true });
   window.addEventListener('resize', updateFolioControls);
   updateFolioControls();
-}
-
-if (folioGrid) {
-  folioCards.forEach((card) => {
-    card.setAttribute('role', 'button');
-    card.setAttribute('tabindex', '0');
-    card.setAttribute('aria-label', `Open preview: ${card.querySelector('h3').textContent}`);
-  });
-
-  let dragStartX = 0;
-  let dragStartScrollLeft = 0;
-  let isDragging = false;
-  let suppressClick = false;
-  folioGrid.addEventListener('pointerdown', (event) => {
-    suppressClick = false;
-    if (event.pointerType !== 'mouse' || event.button !== 0) return;
-    isDragging = true;
-    dragStartX = event.clientX;
-    dragStartScrollLeft = folioGrid.scrollLeft;
-    folioGrid.setPointerCapture(event.pointerId);
-    folioGrid.classList.add('is-dragging');
-  });
-  folioGrid.addEventListener('pointermove', (event) => {
-    if (!isDragging) return;
-    const distance = event.clientX - dragStartX;
-    if (Math.abs(distance) > 8) suppressClick = true;
-    folioGrid.scrollLeft = dragStartScrollLeft - distance;
-  });
-  const stopDragging = (event) => {
-    if (!isDragging) return;
-    isDragging = false;
-    folioGrid.classList.remove('is-dragging');
-    if (folioGrid.hasPointerCapture(event.pointerId)) folioGrid.releasePointerCapture(event.pointerId);
-    updateFolioControls();
-  };
-  folioGrid.addEventListener('pointerup', stopDragging);
-  folioGrid.addEventListener('pointercancel', stopDragging);
-  folioGrid.addEventListener('click', (event) => {
-    const card = event.target.closest('.folio-card');
-    if (suppressClick) {
-      suppressClick = false;
-      return;
-    }
-    if (card && !card.classList.contains('is-hidden')) openFolioModal(card);
-  });
-  folioGrid.addEventListener('keydown', (event) => {
-    const card = event.target.closest('.folio-card');
-    if (card && (event.key === 'Enter' || event.key === ' ')) {
-      event.preventDefault();
-      openFolioModal(card);
-    }
-  });
 }
 
 let activeModalCard = null;
@@ -186,12 +147,14 @@ const openFolioModal = (card) => {
   const title = card.querySelector('h3');
   const description = card.querySelector('.card-meta p');
   if (!image || !title || !description || !folioModal || !folioModalImage || !folioModalTitle || !folioModalDescription) return;
+
   activeModalCard = card;
   folioModalImage.src = image.currentSrc || image.src;
   folioModalImage.alt = image.alt;
   folioModalTitle.textContent = title.textContent;
   folioModalDescription.textContent = description.textContent;
   updateModalControls();
+
   if (!folioModal.open) folioModal.showModal();
 };
 
@@ -201,18 +164,91 @@ const stepModal = (direction) => {
   if (nextCard) openFolioModal(nextCard);
 };
 
+if (folioGrid) {
+  folioCards.forEach((card) => {
+    card.setAttribute('role', 'button');
+    card.setAttribute('tabindex', '0');
+    card.setAttribute('aria-label', `Open preview: ${card.querySelector('h3')?.textContent || 'Artwork'}`);
+  });
+
+  let dragStartX = 0;
+  let dragStartScrollLeft = 0;
+  let isDragging = false;
+  let suppressClick = false;
+
+  folioGrid.addEventListener('pointerdown', (event) => {
+    suppressClick = false;
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    isDragging = true;
+    dragStartX = event.clientX;
+    dragStartScrollLeft = folioGrid.scrollLeft;
+    folioGrid.setPointerCapture(event.pointerId);
+    folioGrid.classList.add('is-dragging');
+  });
+
+  folioGrid.addEventListener('pointermove', (event) => {
+    if (!isDragging) return;
+    const distance = event.clientX - dragStartX;
+    if (Math.abs(distance) > 8) suppressClick = true;
+    folioGrid.scrollLeft = dragStartScrollLeft - distance;
+  });
+
+  const stopDragging = (event) => {
+    if (!isDragging) return;
+    isDragging = false;
+    folioGrid.classList.remove('is-dragging');
+    if (folioGrid.hasPointerCapture(event.pointerId)) {
+      folioGrid.releasePointerCapture(event.pointerId);
+    }
+    updateFolioControls();
+  };
+
+  folioGrid.addEventListener('pointerup', stopDragging);
+  folioGrid.addEventListener('pointercancel', stopDragging);
+
+  folioGrid.addEventListener('click', (event) => {
+    const card = event.target.closest('.folio-card');
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
+    if (card && !card.classList.contains('is-hidden')) openFolioModal(card);
+  });
+
+  folioGrid.addEventListener('keydown', (event) => {
+    const card = event.target.closest('.folio-card');
+    if (card && (event.key === 'Enter' || event.key === ' ')) {
+      event.preventDefault();
+      openFolioModal(card);
+    }
+  });
+}
+
 folioModalClose?.addEventListener('click', () => folioModal.close());
 folioModal?.addEventListener('click', (event) => {
   if (event.target === folioModal) folioModal.close();
 });
+folioModal?.addEventListener('close', () => {
+  if (activeModalCard && !activeModalCard.classList.contains('is-hidden')) {
+    activeModalCard.focus();
+  }
+});
 folioModalPrevious?.addEventListener('click', () => stepModal(-1));
 folioModalNext?.addEventListener('click', () => stepModal(1));
 folioModal?.addEventListener('keydown', (event) => {
-  if (event.key === 'ArrowLeft') stepModal(-1);
-  if (event.key === 'ArrowRight') stepModal(1);
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    stepModal(-1);
+  }
+  if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    stepModal(1);
+  }
 });
 
 filterButtons.forEach((button) => {
+  button.setAttribute('aria-pressed', String(button.classList.contains('is-active')));
+
   button.addEventListener('click', () => {
     const filter = button.dataset.filter;
     filterButtons.forEach((item) => {
@@ -220,15 +256,20 @@ filterButtons.forEach((button) => {
       item.classList.toggle('is-active', isActive);
       item.setAttribute('aria-pressed', String(isActive));
     });
+
+    if (folioComingSoon) {
+      folioComingSoon.classList.toggle('is-hidden', filter !== 'all' && filter !== 'steam-capsules');
+    }
+
     folioCards.forEach((card) => {
-      const categories = card.dataset.category.split(' ');
+      const categories = (card.dataset.category || '').split(' ');
       card.classList.toggle('is-hidden', filter !== 'all' && !categories.includes(filter));
     });
+
     if (folioGrid) folioGrid.scrollLeft = 0;
     updateFolioControls();
   });
 });
-filterButtons.forEach((button) => button.setAttribute('aria-pressed', button.classList.contains('is-active') ? 'true' : 'false'));
 
 const contactForm = document.querySelector('#contact-form');
 const formStatus = document.querySelector('#form-status');
@@ -241,8 +282,12 @@ if (contactForm) {
     const projectType = String(formData.get('project-type') || '').trim();
     const message = String(formData.get('message') || '').trim();
     const subject = encodeURIComponent(`Project enquiry from ${name}`);
-    const body = encodeURIComponent(`Hi pinkfiremage,\n\nProject type: ${projectType}\n\n${message}\n\nYou can reach me at ${email}.`);
+    const body = encodeURIComponent(
+      `Hi pinkfiremage,\n\nName: ${name}\nProject type: ${projectType}\n\n${message}\n\nYou can reach me at ${email}.`
+    );
     window.location.href = `mailto:pinkfiremage@protonmail.com?subject=${subject}&body=${body}`;
-    if (formStatus) formStatus.textContent = 'Opening your email client. If it does not open, email pinkfiremage@protonmail.com directly.';
+    if (formStatus) {
+      formStatus.textContent = 'Opening your email client. If it does not open, email pinkfiremage@protonmail.com directly.';
+    }
   });
 }
