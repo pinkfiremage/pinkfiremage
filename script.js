@@ -291,3 +291,94 @@ if (contactForm) {
     }
   });
 }
+
+const testimonialCarousel = document.querySelector('.testimonial-carousel');
+const testimonialTrack = testimonialCarousel?.querySelector('.testimonial-track');
+const testimonialBoards = testimonialTrack
+  ? [...testimonialTrack.querySelectorAll('.testimonial-board')]
+  : [];
+const testimonialDots = testimonialCarousel?.parentElement
+  ?.querySelectorAll('.testimonial-dot');
+const testimonialPrevious = testimonialCarousel?.parentElement
+  ?.querySelector('.testimonial-arrow--previous');
+const testimonialNext = testimonialCarousel?.parentElement
+  ?.querySelector('.testimonial-arrow--next');
+let testimonialIndex = 0;
+
+const updateTestimonials = (nextIndex, shouldFocus = false) => {
+  if (!testimonialTrack || !testimonialBoards.length) return;
+  testimonialIndex = Math.max(0, Math.min(testimonialBoards.length - 1, nextIndex));
+  testimonialTrack.style.transform = `translateX(-${testimonialIndex * 100}%)`;
+
+  testimonialBoards.forEach((board, index) => {
+    const isActive = index === testimonialIndex;
+    board.setAttribute('aria-hidden', String(!isActive));
+  });
+
+  testimonialDots?.forEach((dot, index) => {
+    const isActive = index === testimonialIndex;
+    dot.classList.toggle('is-active', isActive);
+    dot.setAttribute('aria-selected', String(isActive));
+    dot.tabIndex = isActive ? 0 : -1;
+  });
+
+  if (testimonialPrevious) testimonialPrevious.disabled = testimonialIndex === 0;
+  if (testimonialNext) testimonialNext.disabled = testimonialIndex === testimonialBoards.length - 1;
+  if (shouldFocus) testimonialCarousel.focus();
+};
+
+if (testimonialCarousel && testimonialTrack && testimonialBoards.length) {
+  testimonialPrevious?.addEventListener('click', () => updateTestimonials(testimonialIndex - 1, true));
+  testimonialNext?.addEventListener('click', () => updateTestimonials(testimonialIndex + 1, true));
+
+  testimonialDots?.forEach((dot, index) => {
+    dot.addEventListener('click', () => updateTestimonials(index, true));
+  });
+
+  testimonialCarousel.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      updateTestimonials(testimonialIndex - 1);
+    }
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      updateTestimonials(testimonialIndex + 1);
+    }
+    if (event.key === 'Home') {
+      event.preventDefault();
+      updateTestimonials(0);
+    }
+    if (event.key === 'End') {
+      event.preventDefault();
+      updateTestimonials(testimonialBoards.length - 1);
+    }
+  });
+
+  let testimonialPointerStart = 0;
+  let testimonialPointerActive = false;
+
+  testimonialCarousel.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    testimonialPointerStart = event.clientX;
+    testimonialPointerActive = true;
+    testimonialCarousel.setPointerCapture(event.pointerId);
+  });
+
+  testimonialCarousel.addEventListener('pointerup', (event) => {
+    if (!testimonialPointerActive) return;
+    testimonialPointerActive = false;
+    const distance = event.clientX - testimonialPointerStart;
+    if (Math.abs(distance) > 48) {
+      updateTestimonials(testimonialIndex + (distance < 0 ? 1 : -1));
+    }
+    if (testimonialCarousel.hasPointerCapture(event.pointerId)) {
+      testimonialCarousel.releasePointerCapture(event.pointerId);
+    }
+  });
+
+  testimonialCarousel.addEventListener('pointercancel', () => {
+    testimonialPointerActive = false;
+  });
+
+  updateTestimonials(0);
+}
